@@ -1,0 +1,43 @@
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: [
+    // config:recommended + digest-pinned actions + weekly lock file maintenance + abandonment notices.
+    'config:best-practices',
+  ],
+  // Conventional Commits, so release-plz files these under "Dependencies" without opening a release.
+  semanticCommits: 'enabled',
+  semanticCommitType: 'build',
+  semanticCommitScope: 'deps',
+  // Nothing newer than a week, matching the cooldown used elsewhere (security fixes are exempt).
+  minimumReleaseAge: '7 days',
+  // cargo-dist owns this file; regenerate it with `dist init`, never edit it in place.
+  ignorePaths: ['.github/workflows/release.yml'],
+  packageRules: [
+    {
+      description: 'Batch trivial updates into one weekly commit, pushed to main once CI passes.',
+      matchUpdateTypes: ['patch', 'digest', 'pin', 'pinDigest'],
+      groupName: 'trivial updates',
+      schedule: ['* 0-5 * * 1'],
+      automerge: true,
+      automergeType: 'branch',
+    },
+    {
+      description: 'Workflow updates read as ci(deps).',
+      matchManagers: ['github-actions'],
+      semanticCommitType: 'ci',
+    },
+    {
+      description: 'Upgrade cargo-dist with `dist init`, which also regenerates release.yml.',
+      matchPackageNames: ['cargo-dist'],
+      enabled: false,
+    },
+  ],
+  // Transitive crates move only here: a weekly `cargo update` within the ranges their parents
+  // declare. Renovate cannot enforce minimumReleaseAge on this; the week-old schedule is the buffer.
+  lockFileMaintenance: {
+    enabled: true,
+    schedule: ['* 0-5 * * 1'],
+    automerge: true,
+    automergeType: 'branch',
+  },
+}

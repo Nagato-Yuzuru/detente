@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jdx/jactionlint/main/schema/jactionlint-config.json
+
+paths:
+  # Generated and owned by cargo-dist (`dist generate`); CI rejects hand edits. These findings are
+  # upstream's template choices; anything new still surfaces.
+  .github/workflows/release.yml:
+    ignore:
+      - excessive-permissions
+      - template-injection
+      - unverified-download
+      - shellcheck

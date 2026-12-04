@@ -1,0 +1,24 @@
+[workspace]
+resolver = "3"
+members = ["crates/detente", "crates/detente-core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MPL-2.0"
+publish = false
+repository = "https://github.com/Nagato-Yuzuru/detente"
+rust-version = "1.100"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# The profile that 'dist' will build with
+[profile.dist]
+inherits = "release"
+lto = "thin"
