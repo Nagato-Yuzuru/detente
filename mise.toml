@@ -4,7 +4,7 @@ lockfile = true
 
 [tools]
 "aqua:nextest-rs/nextest/cargo-nextest" = "0.9.133"
-cargo-deny = "0.20.2"
+cargo-deny = "0.22.1"
 cargo-dist = "0.34.0"
 dprint = "0.64.3"
 jactionlint = "2.6.0"
