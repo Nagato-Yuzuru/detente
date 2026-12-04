@@ -4,22 +4,83 @@
     // config:recommended + digest-pinned actions + weekly lock file maintenance + abandonment notices.
     'config:best-practices',
   ],
-  // Conventional Commits, so release-plz files these under "Dependencies" without opening a release.
+  // Conventional Commits; the type says whether an update reaches the shipped binary.
+  // fix(deps): runtime crates, logged under "Dependencies" and released (release-plz.toml).
+  // chore(deps) / ci(deps): everything else, left out of the changelog.
   semanticCommits: 'enabled',
-  semanticCommitType: 'build',
   semanticCommitScope: 'deps',
   // Nothing newer than a week, matching the cooldown used elsewhere (security fixes are exempt).
   minimumReleaseAge: '7 days',
   // cargo-dist owns this file; regenerate it with `dist init`, never edit it in place.
   ignorePaths: ['.github/workflows/release.yml'],
+  // Later rules override earlier ones for the settings they both set.
   packageRules: [
     {
-      description: 'Batch trivial updates into one weekly commit, pushed to main once CI passes.',
+      // config:recommended already makes [dependencies] fix(deps); this adds the workspace table,
+      // which cannot tell runtime crates from dev-only ones, so it errs toward logging them.
+      description: 'Runtime crates read as fix(deps).',
+      matchManagers: ['cargo'],
+      matchDepTypes: ['dependencies', 'workspace.dependencies'],
+      semanticCommitType: 'fix',
+    },
+    {
+      description: 'Majors and 0.x minors may break: open a PR only when ticked on the Dependency Dashboard.',
+      matchUpdateTypes: ['major'],
+      dependencyDashboardApproval: true,
+    },
+    {
+      description: 'Majors and 0.x minors may break: open a PR only when ticked on the Dependency Dashboard.',
+      matchManagers: ['cargo'],
+      matchUpdateTypes: ['minor'],
+      matchCurrentVersion: '<1.0.0',
+      dependencyDashboardApproval: true,
+    },
+    {
+      description: 'Weekly batch of non-breaking updates, pushed to main once CI passes.',
       matchUpdateTypes: ['patch', 'digest', 'pin', 'pinDigest'],
-      groupName: 'trivial updates',
+      groupName: 'tooling',
       schedule: ['* 0-5 * * 1'],
       automerge: true,
       automergeType: 'branch',
+    },
+    {
+      description: 'Weekly batch: semver-compatible minors.',
+      matchManagers: ['cargo', 'github-actions'],
+      matchUpdateTypes: ['minor'],
+      matchCurrentVersion: '>=1.0.0',
+      groupName: 'tooling',
+      schedule: ['* 0-5 * * 1'],
+      automerge: true,
+      automergeType: 'branch',
+    },
+    {
+      // CI's `mise run check` exercises every tool but prek (a git hook) and cargo-dist (disabled
+      // below), so a breaking release fails the batch branch instead of landing.
+      description: 'Weekly batch: any dev tool update.',
+      matchManagers: ['mise'],
+      matchPackageNames: ['!prek'],
+      dependencyDashboardApproval: false,
+      groupName: 'tooling',
+      schedule: ['* 0-5 * * 1'],
+      automerge: true,
+      automergeType: 'branch',
+    },
+    {
+      // A separate branch, so the batch commit's type stays fix(deps) and the release notes
+      // list only what ships. Matches only what the batch rules above already scheduled.
+      description: 'Runtime crates batch on their own branch.',
+      matchManagers: ['cargo'],
+      matchDepTypes: ['dependencies', 'workspace.dependencies'],
+      matchUpdateTypes: ['patch', 'digest', 'pin', 'pinDigest'],
+      groupName: 'runtime dependencies',
+    },
+    {
+      description: 'Runtime crates batch on their own branch.',
+      matchManagers: ['cargo'],
+      matchDepTypes: ['dependencies', 'workspace.dependencies'],
+      matchUpdateTypes: ['minor'],
+      matchCurrentVersion: '>=1.0.0',
+      groupName: 'runtime dependencies',
     },
     {
       description: 'Workflow updates read as ci(deps).',
@@ -34,6 +95,7 @@
   ],
   // Transitive crates move only here: a weekly `cargo update` within the ranges their parents
   // declare. Renovate cannot enforce minimumReleaseAge on this; the week-old schedule is the buffer.
+  // Its chore(deps) commit stays out of the changelog: weekly lock churn is not a user-facing change.
   lockFileMaintenance: {
     enabled: true,
     schedule: ['* 0-5 * * 1'],
