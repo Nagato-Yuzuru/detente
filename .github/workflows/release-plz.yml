@@ -1,0 +1,68 @@
+name: Release-plz
+
+# Every push to main refreshes the Release PR; `release` only tags once that PR is merged
+# (release_always = false). The tag it pushes triggers release.yml (cargo-dist).
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# Serialize runs: a release must never be cancelled halfway, and none may be skipped.
+concurrency:
+  group: release-plz-${{ github.ref }}
+  cancel-in-progress: false
+  queue: max
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    name: Release-plz release
+    if: github.repository_owner == 'Nagato-Yuzuru'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # A GitHub App token, not GITHUB_TOKEN: tags pushed with GITHUB_TOKEN trigger no workflows.
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_PLZ_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_PLZ_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: read
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
+        with:
+          command: release
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+
+  release-pr:
+    name: Release-plz PR
+    if: github.repository_owner == 'Nagato-Yuzuru'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # App token so the Release PR's own CI runs (PRs opened with GITHUB_TOKEN get no checks).
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_PLZ_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_PLZ_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: release-plz/action@9e6a522cd311cdbedafbbb111a9aa82d2f97f90b # v0.5.149
+        with:
+          command: release-pr
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}

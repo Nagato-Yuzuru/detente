@@ -1,0 +1,26 @@
+#:schema https://www.schemastore.org/prek.json
+# Git hooks run by prek (https://prek.j178.dev). Installed automatically by `mise install`
+# (`[hooks.postinstall]` in mise.toml). Only fast, auto-fixing checks live here; clippy, tests and
+# cargo-deny stay in CI, and autofix.ci repairs formatting on PRs anyway.
+
+[[repos]]
+repo = "builtin"
+hooks = [
+  { id = "trailing-whitespace", args = ["--markdown-linebreak-ext=md"] },
+  { id = "end-of-file-fixer" },
+  { id = "check-merge-conflict" },
+  { id = "check-added-large-files" },
+]
+
+# Tools come from mise.toml; `mise x --` finds them even where mise is not activated
+# (GUI git clients, IDE commits).
+[[repos]]
+repo = "local"
+hooks = [
+  { id = "cargo-fmt", name = "cargo fmt", language = "system", entry = "cargo fmt --all", types = [
+    "rust",
+  ], pass_filenames = false },
+  { id = "dprint", name = "dprint fmt", language = "system", entry = "mise x -- dprint fmt --staged", pass_filenames = false },
+  { id = "typos", name = "typos", language = "system", entry = "mise x -- typos --force-exclude" },
+  { id = "jactionlint", name = "jactionlint", language = "system", entry = "mise x -- jactionlint", files = "^\\.github/", pass_filenames = false },
+]

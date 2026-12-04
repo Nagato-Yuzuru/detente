@@ -1,0 +1,44 @@
+# https://release-plz.dev/docs/config
+#
+# Flow: every push to main refreshes one Release PR; merging that PR is the only way to release.
+# release-plz tags `vX.Y.Z`; cargo-dist reacts to the tag and owns the GitHub Release + binaries.
+
+[workspace]
+# Release only from a merged Release PR, never from a hand-bumped version in an ordinary PR.
+release_always = false
+# Only user-visible changes (and any breaking change) open or update the Release PR.
+release_commits = '^(feat|fix|perf)(\(.+\))?!?:|^[a-z]+(\(.+\))?!:'
+# Not on crates.io yet: the last release is read from git tags, not the registry.
+# With no tag yet, the current Cargo.toml version (0.1.0) becomes the first release.
+publish = false
+git_only = true
+# cargo-dist creates the GitHub Release from the tag.
+git_release_enable = false
+git_tag_name = "v{{ version }}"
+
+[[package]]
+name = "detente"
+changelog_path = "CHANGELOG.md"
+# The library ships inside the binary; its changes belong in the one user-facing changelog.
+changelog_include = ["detente-core"]
+
+[[package]]
+name = "detente-core"
+# Versioned in lockstep through `version.workspace`; tagged and logged via `detente`.
+changelog_update = false
+git_tag_enable = false
+
+[changelog]
+protect_breaking_commits = true
+sort_commits = "oldest"
+commit_parsers = [
+  { message = "^chore\\(release\\)", skip = true },
+  { message = "^feat", group = "Added" },
+  { message = "^fix", group = "Fixed" },
+  { message = "^perf", group = "Performance" },
+  { message = "^refactor", group = "Changed" },
+  { message = "^docs", group = "Documentation" },
+  { message = "^revert|^Revert", group = "Reverted" },
+  { message = "^build\\(deps\\)", group = "Dependencies" },
+  { message = "^(build|ci|chore|style|test)", skip = true },
+]

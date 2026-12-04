@@ -1,0 +1,17 @@
+[package]
+name = "detente"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true
+
+# Not on crates.io (`publish = false`), so cargo-dist must be told to ship this binary.
+[package.metadata.dist]
+dist = true
