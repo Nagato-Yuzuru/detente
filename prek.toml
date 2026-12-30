@@ -22,5 +22,5 @@ hooks = [
   ], pass_filenames = false },
   { id = "dprint", name = "dprint fmt", language = "system", entry = "mise x -- dprint fmt --staged", pass_filenames = false },
   { id = "typos", name = "typos", language = "system", entry = "mise x -- typos --force-exclude" },
-  { id = "jactionlint", name = "jactionlint", language = "system", entry = "mise x -- jactionlint", files = "^\\.github/", pass_filenames = false },
+  { id = "arbitre", name = "arbitre", language = "system", entry = "mise x -- arbitre", files = "^\\.github/", pass_filenames = false },
 ]
